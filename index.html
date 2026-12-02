@@ -13,6 +13,9 @@
       --muted: #78716c;
       --border: #e7e5e4;
       --primary: #1c1917;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --edit-bg: #f5f5f4;
     }
 
     * {
@@ -35,7 +38,7 @@
     h1 {
       font-size: 26px;
       font-weight: 700;
-      margin: 0 0 18px 0;
+      margin: 0 0 8px 0;
     }
 
     .tabs {
@@ -46,12 +49,12 @@
     }
 
     .tab-btn {
-      padding: 14px;
+      padding: 13px;
       border-radius: 14px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s;
@@ -76,8 +79,20 @@
       font-weight: 700;
       margin-bottom: 16px;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+    }
+
+    .btn-cancel-edit {
+      background: var(--input-bg);
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .form-group {
@@ -136,10 +151,14 @@
       border-radius: 16px;
       padding: 14px 16px;
       margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .visit-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+      gap: 10px;
     }
 
     .visit-title {
@@ -151,16 +170,50 @@
     .visit-meta {
       font-size: 13px;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
-    .btn-delete {
-      background: none;
-      border: none;
-      color: #dc2626;
-      font-size: 18px;
+    .btn-edit-trigger {
+      background: var(--edit-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
-      padding: 4px;
+      white-space: nowrap;
+    }
+
+    .manage-actions {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-action-edit {
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-action-delete {
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid #fecaca;
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .empty-msg {
@@ -187,12 +240,17 @@
     <div class="tabs">
       <button type="button" class="tab-btn active" id="btn-papa" onclick="selezionaPersona('Papà')">Papà</button>
       <button type="button" class="tab-btn" id="btn-mamma" onclick="selezionaPersona('Mamma')">Mamma</button>
+      <button type="button" class="tab-btn" id="btn-genny" onclick="selezionaPersona('Genny')">Genny</button>
+      <button type="button" class="tab-btn" id="btn-viviana" onclick="selezionaPersona('Viviana')">Viviana</button>
     </div>
 
-    <div class="card">
-      <div class="card-header">▼ + Aggiungi una visita</div>
+    <div class="card" id="formCard">
+      <div class="card-header">
+        <span id="formTitle">▼ + Aggiungi una visita</span>
+        <button type="button" class="btn-cancel-edit" id="btnAnnullaModifica" style="display: none;" onclick="annullaModifica()">Annulla</button>
+      </div>
 
-      <form id="visitForm" onsubmit="aggiungiVisita(event)">
+      <form id="visitForm" onsubmit="salvaVisita(event)">
         <div class="form-group">
           <label for="visita">Visita</label>
           <input type="text" id="visita" placeholder="es. Controllo cardiologico" required>
@@ -243,13 +301,25 @@
     const db = firebase.firestore();
     const visiteRef = db.collection('agenda_visite');
 
+    const persone = ['Papà', 'Mamma', 'Genny', 'Viviana'];
     let personaSelezionata = 'Papà';
     let visite = [];
+    let visitaInGestioneId = null;
+    let idInModifica = null;
 
     function selezionaPersona(persona) {
       personaSelezionata = persona;
-      document.getElementById('btn-papa').classList.toggle('active', persona === 'Papà');
-      document.getElementById('btn-mamma').classList.toggle('active', persona === 'Mamma');
+      visitaInGestioneId = null;
+      annullaModifica();
+
+      persone.forEach(p => {
+        const idBtn = 'btn-' + p.toLowerCase().replace('à', 'a');
+        const el = document.getElementById(idBtn);
+        if (el) {
+          el.classList.toggle('active', p === persona);
+        }
+      });
+
       mostraVisite();
     }
 
@@ -268,40 +338,93 @@
       }
     );
 
-    async function aggiungiVisita(e) {
+    function apriMenuGestione(id) {
+      visitaInGestioneId = (visitaInGestioneId === id) ? null : id;
+      mostraVisite();
+    }
+
+    function avviaModifica(id) {
+      const v = visite.find(item => item.id === id);
+      if (!v) return;
+
+      idInModifica = id;
+      visitaInGestioneId = null;
+
+      document.getElementById('visita').value = v.visita || '';
+      document.getElementById('data').value = v.data || '';
+      document.getElementById('ora').value = v.ora || '';
+      document.getElementById('dove').value = v.dove || '';
+      document.getElementById('note').value = v.note || '';
+
+      document.getElementById('formTitle').textContent = '✎ Modifica visita';
+      document.getElementById('btnSalva').textContent = 'Aggiorna visita';
+      document.getElementById('btnAnnullaModifica').style.display = 'inline-block';
+
+      mostraVisite();
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function annullaModifica() {
+      idInModifica = null;
+      document.getElementById('visitForm').reset();
+      document.getElementById('formTitle').textContent = '▼ + Aggiungi una visita';
+      document.getElementById('btnSalva').textContent = 'Salva visita';
+      document.getElementById('btnAnnullaModifica').style.display = 'none';
+    }
+
+    async function salvaVisita(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSalva');
       const status = document.getElementById('statusMsg');
       btn.disabled = true;
-      btn.textContent = 'Salvataggio...';
+      btn.textContent = idInModifica ? 'Aggiornamento...' : 'Salvataggio...';
 
-      const nuovaVisita = {
+      const datiVisita = {
         persona: personaSelezionata,
         visita: document.getElementById('visita').value.trim(),
         data: document.getElementById('data').value,
         ora: document.getElementById('ora').value,
         dove: document.getElementById('dove').value.trim(),
-        note: document.getElementById('note').value.trim(),
-        creatoIl: firebase.firestore.FieldValue.serverTimestamp()
+        note: document.getElementById('note').value.trim()
       };
 
       try {
-        await visiteRef.add(nuovaVisita);
-        document.getElementById('visitForm').reset();
-        status.textContent = 'Visita salvata su Firebase';
+        if (idInModifica) {
+          await visiteRef.doc(idInModifica).update({
+            ...datiVisita,
+            aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          status.textContent = 'Visita aggiornata su Firebase';
+          annullaModifica();
+        } else {
+          await visiteRef.add({
+            ...datiVisita,
+            creatoIl: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          document.getElementById('visitForm').reset();
+          status.textContent = 'Visita salvata su Firebase';
+        }
       } catch (error) {
         console.error('Errore salvataggio:', error);
         status.textContent = 'Errore salvataggio: ' + error.message;
         alert('Errore salvataggio: ' + error.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Salva visita';
+        btn.textContent = idInModifica ? 'Aggiorna visita' : 'Salva visita';
       }
     }
 
     async function eliminaVisita(id) {
+      const conferma = confirm('Vuoi davvero cancellare questa visita?');
+      if (!conferma) return;
+
       try {
         await visiteRef.doc(id).delete();
+        if (idInModifica === id) {
+          annullaModifica();
+        }
+        visitaInGestioneId = null;
+        document.getElementById('statusMsg').textContent = 'Visita cancellata da Firebase';
       } catch (error) {
         console.error('Errore eliminazione:', error);
         alert('Errore eliminazione: ' + error.message);
@@ -321,17 +444,30 @@
 
       contenitore.innerHTML = filtrate.map(v => {
         const dataFormattata = v.data ? v.data.split('-').reverse().join('/') : '';
+        const menuAperto = visitaInGestioneId === v.id;
+
         return `
           <div class="visit-item">
-            <div>
-              <div class="visit-title">${v.visita}</div>
-              <div class="visit-meta">
-                📅 ${dataFormattata}${v.ora ? ` alle ${v.ora}` : ''}<br>
-                ${v.dove ? `📍 ${v.dove}<br>` : ''}
-                ${v.note ? `📝 ${v.note}` : ''}
+            <div class="visit-top">
+              <div>
+                <div class="visit-title">${v.visita}</div>
+                <div class="visit-meta">
+                  📅 ${dataFormattata}${v.ora ? ` alle ${v.ora}` : ''}<br>
+                  ${v.dove ? `📍 ${v.dove}<br>` : ''}
+                  ${v.note ? `📝 ${v.note}` : ''}
+                </div>
               </div>
+              <button type="button" class="btn-edit-trigger" onclick="apriMenuGestione('${v.id}')">
+                ${menuAperto ? 'Chiudi' : 'Modifica'}
+              </button>
             </div>
-            <button class="btn-delete" onclick="eliminaVisita('${v.id}')" title="Elimina">✕</button>
+
+            ${menuAperto ? `
+              <div class="manage-actions">
+                <button type="button" class="btn-action-edit" onclick="avviaModifica('${v.id}')">✎ Modifica</button>
+                <button type="button" class="btn-action-delete" onclick="eliminaVisita('${v.id}')">🗑 Cancella</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
