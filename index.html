@@ -38,7 +38,6 @@
       margin: 0 0 18px 0;
     }
 
-    /* Selettore principale Papà / Mamma */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -64,7 +63,6 @@
       border-color: var(--primary);
     }
 
-    /* Card modulo */
     .card {
       background: var(--card);
       border-radius: 20px;
@@ -80,7 +78,6 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      cursor: pointer;
     }
 
     .form-group {
@@ -129,7 +126,11 @@
       cursor: pointer;
     }
 
-    /* Lista visite */
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .visit-item {
       background: var(--card);
       border-radius: 16px;
@@ -168,20 +169,25 @@
       font-size: 14px;
       margin-top: 20px;
     }
+
+    .status-msg {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 <body>
 
   <div class="container">
     <h1>Agenda visite</h1>
+    <div id="statusMsg" class="status-msg">Connessione a Firebase...</div>
 
-    <!-- Pulsanti principali -->
     <div class="tabs">
       <button type="button" class="tab-btn active" id="btn-papa" onclick="selezionaPersona('Papà')">Papà</button>
       <button type="button" class="tab-btn" id="btn-mamma" onclick="selezionaPersona('Mamma')">Mamma</button>
     </div>
 
-    <!-- Modulo senza il campo "Per chi" -->
     <div class="card">
       <div class="card-header">▼ + Aggiungi una visita</div>
 
@@ -212,59 +218,100 @@
           <textarea id="note" placeholder="Documenti da portare, digiuno, ecc."></textarea>
         </div>
 
-        <button type="submit" class="btn-submit">Salva visita</button>
+        <button type="submit" class="btn-submit" id="btnSalva">Salva visita</button>
       </form>
     </div>
 
-    <!-- Elenco delle visite della persona selezionata -->
     <div id="listaVisite"></div>
   </div>
 
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
+    // INCOLLA QUI I TUOI DATI DI CONFIGURAZIONE FIREBASE
+    const firebaseConfig = {
+      apiKey: "INSERISCI_LA_TUA_API_KEY",
+      authDomain: "INSERISCI_IL_TUO_AUTH_DOMAIN",
+      projectId: "INSERISCI_IL_TUO_PROJECT_ID",
+      storageBucket: "INSERISCI_IL_TUO_STORAGE_BUCKET",
+      messagingSenderId: "INSERISCI_IL_TUO_SENDER_ID",
+      appId: "INSERISCI_IL_TUO_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const visiteRef = db.collection('agenda_visite');
+
     let personaSelezionata = 'Papà';
-    let visite = JSON.parse(localStorage.getItem('agenda_visite')) || [];
+    let visite = [];
 
     function selezionaPersona(persona) {
       personaSelezionata = persona;
-
-      // Aggiorna lo stile dei pulsanti in alto
       document.getElementById('btn-papa').classList.toggle('active', persona === 'Papà');
       document.getElementById('btn-mamma').classList.toggle('active', persona === 'Mamma');
-
       mostraVisite();
     }
 
-    function aggiungiVisita(e) {
+    // Ascolta in tempo reale le modifiche su Firestore
+    visiteRef.onSnapshot(
+      (snapshot) => {
+        visite = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        document.getElementById('statusMsg').textContent = 'Sincronizzato con Firebase';
+        mostraVisite();
+      },
+      (error) => {
+        console.error('Errore Firestore:', error);
+        document.getElementById('statusMsg').textContent = 'Errore di connessione a Firebase (controlla config e regole Firestore)';
+      }
+    );
+
+    async function aggiungiVisita(e) {
       e.preventDefault();
+      const btn = document.getElementById('btnSalva');
+      btn.disabled = true;
+      btn.textContent = 'Salvataggio...';
 
       const nuovaVisita = {
-        id: Date.now(),
-        persona: personaSelezionata, // Prende direttamente "Papà" o "Mamma" dal tab attivo
+        persona: personaSelezionata,
         visita: document.getElementById('visita').value.trim(),
         data: document.getElementById('data').value,
         ora: document.getElementById('ora').value,
         dove: document.getElementById('dove').value.trim(),
-        note: document.getElementById('note').value.trim()
+        note: document.getElementById('note').value.trim(),
+        creatoIl: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      visite.push(nuovaVisita);
-      localStorage.setItem('agenda_visite', JSON.stringify(visite));
-
-      document.getElementById('visitForm').reset();
-      mostraVisite();
+      try {
+        await visiteRef.add(nuovaVisita);
+        document.getElementById('visitForm').reset();
+      } catch (error) {
+        console.error('Errore salvataggio:', error);
+        alert('Impossibile salvare su Firebase.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salva visita';
+      }
     }
 
-    function eliminaVisita(id) {
-      visite = visite.filter(v => v.id !== id);
-      localStorage.setItem('agenda_visite', JSON.stringify(visite));
-      mostraVisite();
+    async function eliminaVisita(id) {
+      try {
+        await visiteRef.doc(id).delete();
+      } catch (error) {
+        console.error('Errore eliminazione:', error);
+        alert('Impossibile eliminare la visita.');
+      }
     }
 
     function mostraVisite() {
       const contenitore = document.getElementById('listaVisite');
       const filtrate = visite
         .filter(v => v.persona === personaSelezionata)
-        .sort((a, b) => (a.data + a.ora).localeCompare(b.data + b.ora));
+        .sort((a, b) => ((a.data || '') + (a.ora || '')).localeCompare((b.data || '') + (b.ora || '')));
 
       if (filtrate.length === 0) {
         contenitore.innerHTML = `<div class="empty-msg">Nessuna visita in programma per ${personaSelezionata}.</div>`;
@@ -272,25 +319,22 @@
       }
 
       contenitore.innerHTML = filtrate.map(v => {
-        const dataFormattata = v.data.split('-').reverse().join('/');
+        const dataFormattata = v.data ? v.data.split('-').reverse().join('/') : '';
         return `
           <div class="visit-item">
             <div>
               <div class="visit-title">${v.visita}</div>
               <div class="visit-meta">
-                📅 ${dataFormattata} alle ${v.ora}<br>
+                📅 ${dataFormattata}${v.ora ? ` alle ${v.ora}` : ''}<br>
                 ${v.dove ? `📍 ${v.dove}<br>` : ''}
                 ${v.note ? `📝 ${v.note}` : ''}
               </div>
             </div>
-            <button class="btn-delete" onclick="eliminaVisita(${v.id})" title="Elimina">✕</button>
+            <button class="btn-delete" onclick="eliminaVisita('${v.id}')" title="Elimina">✕</button>
           </div>
         `;
       }).join('');
     }
-
-    // Caricamento iniziale
-    mostraVisite();
   </script>
 
 </body>
