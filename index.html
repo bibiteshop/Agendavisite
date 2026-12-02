@@ -225,19 +225,17 @@
     <div id="listaVisite"></div>
   </div>
 
-  <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // INCOLLA QUI I TUOI DATI DI CONFIGURAZIONE FIREBASE
     const firebaseConfig = {
-      apiKey: "INSERISCI_LA_TUA_API_KEY",
-      authDomain: "INSERISCI_IL_TUO_AUTH_DOMAIN",
-      projectId: "INSERISCI_IL_TUO_PROJECT_ID",
-      storageBucket: "INSERISCI_IL_TUO_STORAGE_BUCKET",
-      messagingSenderId: "INSERISCI_IL_TUO_SENDER_ID",
-      appId: "INSERISCI_IL_TUO_APP_ID"
+      apiKey: "AIzaSyBdBpYvXlMaim1R7it8FF0P-oeB8PckJDk",
+      authDomain: "agenda-visite-60b51.firebaseapp.com",
+      projectId: "agenda-visite-60b51",
+      storageBucket: "agenda-visite-60b51.firebasestorage.app",
+      messagingSenderId: "680081925285",
+      appId: "1:680081925285:web:b44fac627e8101ce76594c"
     };
 
     firebase.initializeApp(firebaseConfig);
@@ -254,7 +252,6 @@
       mostraVisite();
     }
 
-    // Ascolta in tempo reale le modifiche su Firestore
     visiteRef.onSnapshot(
       (snapshot) => {
         visite = snapshot.docs.map(doc => ({
