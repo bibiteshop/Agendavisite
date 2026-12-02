@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Agenda visite</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#faf7f2;--card:#fff;--ink:#1f2933;--mute:#5f6b76;--line:#e3dccf;--pa:#1d6fb8;--ma:#b8456b;--btn:#1f2933;--btnink:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0 14px}
+h2{font-size:1.05rem;color:var(--mute);margin:22px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;padding:12px 6px;font:inherit;font-weight:600;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px}
+.tabs button.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.card{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--pa);border-radius:12px;padding:14px 16px;margin:10px 0}
+.card.mamma{border-left-color:var(--ma)}
+.who{font-weight:700;color:var(--pa)}.mamma .who{color:var(--ma)}
+.date{font-size:1.25rem;font-weight:700;text-transform:capitalize}
+.when{color:var(--mute);font-size:.95rem}
+.title{font-size:1.15rem;margin:4px 0}
+.notes{color:var(--mute);white-space:pre-wrap}
+.count{display:inline-block;margin:6px 0 2px;padding:4px 12px;border-radius:999px;background:#e5e7eb;color:#1f2933;font-weight:700;font-size:1rem}
+.row{display:flex;gap:8px;margin-top:10px}
+button.s{padding:8px 14px;font:inherit;font-size:.95rem;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px}
+details.add{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:12px 0}
+details.add summary{padding:14px 0;font-weight:700;cursor:pointer}
+label{display:block;margin:10px 0 4px;font-weight:600;font-size:.95rem}
+input,select,textarea{width:100%;box-sizing:border-box;padding:11px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;margin:16px 0;padding:14px;font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--btn);color:var(--btnink)}
+.empty,.msg{color:var(--mute);padding:18px 4px}
+</style></head><body><main>
+<h1>Agenda visite</h1>
+<div class="tabs" id="tabs"></div>
+<details class="add" id="det"><summary id="sum">+ Aggiungi una visita</summary>
+<label for="f-who">Per chi</label><select id="f-who"><option value="papa">Papà</option><option value="mamma">Mamma</option></select>
+<label for="f-title">Visita</label><input id="f-title" placeholder="es. Controllo cardiologico">
+<div class="two"><div><label for="f-date">Data</label><input id="f-date" type="date"></div><div><label for="f-time">Ora</label><input id="f-time" type="time"></div></div>
+<label for="f-place">Dove</label><input id="f-place" placeholder="Ospedale, studio, indirizzo">
+<label for="f-notes">Note</label><textarea id="f-notes" rows="3" placeholder="Documenti da portare, digiuno, ecc."></textarea>
+<button class="go" id="save">Salva visita</button><div class="msg" id="st"></div>
+</details>
+<div id="list"><div class="msg">Caricamento…</div></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,setDoc,deleteDoc,doc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyBdBpYvXlMaim1R7it8FF0P-oeB8PckJDk",
+  authDomain:"agenda-visite-60b51.firebaseapp.com",
+  projectId:"agenda-visite-60b51",
+  storageBucket:"agenda-visite-60b51.firebasestorage.app",
+  messagingSenderId:"680081925285",
+  appId:"1:680081925285:web:b44fac627e8101ce76594c"
+};
+
+const app=initializeApp(firebaseConfig),db=getFirestore(app),col=collection(db,"visits");
+const WHO={papa:"Papà",mamma:"Mamma"};
+let visits=[],filter="papa",editId=null,delId=null,loaded=false;
+const $=s=>document.querySelector(s);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function pad(n){return String(n).padStart(2,"0")}
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function when(v){const d=new Date(v.date+"T00:00");if(isNaN(d))return v.date||"";const o={weekday:"long",day:"numeric",month:"long"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString("it-IT",o)}
+function left(v){const a=new Date(v.date+"T00:00"),b=new Date(todayStr()+"T00:00");if(isNaN(a))return "";const n=Math.round((a-b)/864e5);if(n<0)return "";if(n===0)return "Oggi";if(n===1)return "Domani";const add=k=>{const y=b.getFullYear(),mo=b.getMonth()+k;return new Date(y,mo,Math.min(b.getDate(),new Date(y,mo+1,0).getDate()))};let m=(a.getFullYear()-b.getFullYear())*12+a.getMonth()-b.getMonth();if(add(m)>a)m--;const d=Math.round((a-add(m))/864e5);const p=[];if(m>0)p.push(m+(m===1?" mese":" mesi"));if(d>0)p.push(d+(d===1?" giorno":" giorni"));return "Mancano "+p.join(" e ")+(m>0?" ("+n+" giorni in tutto)":"")}
+function msg(t){const l=$("#list");l.textContent="";l.appendChild(el("div","msg",t))}
+function card(v,past){
+ const c=el("div","card "+(v.who==="mamma"?"mamma":"papa"));
+ c.appendChild(el("div","who",WHO[v.who]||""));
+ c.appendChild(el("div","date",when(v)));
+ const l=left(v);if(l&&!past)c.appendChild(el("div","count",l));
+ if(v.time)c.appendChild(el("div","when","🕘 "+v.time));
+ c.appendChild(el("div","title",v.title||""));
+ if(v.place)c.appendChild(el("div","when","📍 "+v.place));
+ if(v.notes)c.appendChild(el("div","notes",v.notes));
+ const r=el("div","row");
+ const e=el("button","s","Modifica");e.onclick=()=>edit(v);
+ const d=el("button","s",delId===v.id?"Conferma eliminazione":"Elimina");
+ d.onclick=async()=>{if(delId!==v.id){delId=v.id;render();return}try{await deleteDoc(doc(db,"visits",v.id))}catch(x){msg("Non sono riuscito a eliminare.")}delId=null};
+ r.append(e,d);c.appendChild(r);
+ return c}
+function render(){
+ if(!loaded)return;
+ const t=$("#tabs");t.textContent="";
+ [["papa","Papà"],["mamma","Mamma"]].forEach(([k,n])=>{const b=el("button",filter===k?"on":"",n);b.onclick=()=>{filter=k;render()};t.appendChild(b)});
+ const td=todayStr();
+ const all=visits.filter(v=>v.who===filter);
+ const key=v=>(v.date||"")+" "+(v.time||"");
+ const up=all.filter(v=>(v.date||"")>=td).sort((a,b)=>key(a)<key(b)?-1:1);
+ const pa=all.filter(v=>(v.date||"")<td).sort((a,b)=>key(a)<key(b)?1:-1);
+ const l=$("#list");l.textContent="";
+ l.appendChild(el("h2","","Prossime visite"));
+ if(!up.length)l.appendChild(el("div","empty","Nessuna visita in programma. Aggiungine una qui sopra."));
+ up.forEach(v=>l.appendChild(card(v,false)));
+ if(pa.length){const d=el("details");d.appendChild(el("summary","","Visite passate ("+pa.length+")"));pa.forEach(v=>d.appendChild(card(v,true)));l.appendChild(d)}
+}
+function edit(v){editId=v.id;$("#f-who").value=v.who||"papa";$("#f-title").value=v.title||"";$("#f-date").value=v.date||"";$("#f-time").value=v.time||"";$("#f-place").value=v.place||"";$("#f-notes").value=v.notes||"";$("#sum").textContent="Modifica visita";$("#det").open=true;$("#det").scrollIntoView({behavior:"smooth"})}
+function reset(){editId=null;["title","time","place","notes"].forEach(k=>$("#f-"+k).value="");$("#f-date").value="";$("#sum").textContent="+ Aggiungi una visita"}
+$("#save").onclick=async()=>{
+ const data={who:$("#f-who").value,title:$("#f-title").value.trim(),date:$("#f-date").value,time:$("#f-time").value,place:$("#f-place").value.trim(),notes:$("#f-notes").value.trim()};
+ if(!data.title||!data.date){$("#st").textContent="Inserisci almeno la visita e la data.";return}
+ try{if(editId)await setDoc(doc(db,"visits",editId),data);else await addDoc(col,data);$("#st").textContent="Salvata ✓";reset();$("#det").open=false}
+ catch(e){$("#st").textContent="Non sono riuscito a salvare. Riprova."}
+};
+onSnapshot(col,s=>{loaded=true;visits=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>msg("Non riesco a caricare le visite."));
+</script></body></html>
