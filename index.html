@@ -1,44 +1,51 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agenda visite</title>
+  <meta charset="UTF-8"> <!-- Imposta la codifica caratteri UTF-8 per gestire accenti ed emoji -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adatta la pagina alla larghezza dello schermo su smartphone e PC -->
+  <title>Agenda visite</title> <!-- Titolo mostrato nella scheda del browser -->
   <style>
-    /* Variabili di colore per cambiare facilmente tema/aspetto in un solo punto */
+    /* Variabili CSS centralizzate per colori, bordi e sfondi dell'interfaccia */
     :root {
-      --bg: #f6f3ee;
-      --card: #ffffff;
-      --input-bg: #f2ede6;
-      --text: #1c1917;
-      --muted: #78716c;
-      --border: #e7e5e4;
-      --primary: #1c1917;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
-      --edit-bg: #f5f5f4;
+      --bg: #eef5f7; /* Colore di base dello sfondo */
+      --card: rgba(255, 255, 255, 0.96); /* Sfondo semi-trasparente delle card per far trasparire lo sfondo */
+      --input-bg: #f1f5f9; /* Colore di riempimento dei campi di input e textarea */
+      --text: #0f172a; /* Colore principale del testo */
+      --muted: #64748b; /* Colore secondario per dettagli, date e messaggi di stato */
+      --border: #e2e8f0; /* Colore dei bordi sottili */
+      --primary: #0f172a; /* Colore principale per pulsanti attivi e tab selezionata */
+      --danger: #dc2626; /* Colore rosso per l'azione di cancellazione */
+      --danger-bg: #fef2f2; /* Sfondo rosso chiaro per il pulsante Cancella */
+      --edit-bg: #f8fafc; /* Sfondo chiaro per il pulsante Modifica sulla card */
     }
 
-    /* Reset base e font di sistema per una resa pulita su telefono e PC */
+    /* Applica box-sizing e font di sistema a tutti gli elementi */
     * {
-      box-sizing: border-box;
+      box-sizing: border-box; /* Include padding e bordi dentro larghezza e altezza */
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
+    /* Sfondo a tema visite/medico con velatura chiara per mantenere alta la leggibilità */
     body {
       margin: 0;
       padding: 20px 16px;
-      background-color: var(--bg);
+      min-height: 100vh; /* Occupa almeno tutta l'altezza dello schermo */
       color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(244, 248, 250, 0.84), rgba(244, 248, 250, 0.84)), /* Velatura chiara sopra lo sfondo */
+        url("https://img.magnific.com/vettori-gratuito/priorita-bassa-medica-delle-molecole-astratte-creative_1302-5650.jpg?semt=ais_hybrid&w=740&q=80"); /* Pattern sanitario in SVG */
+      background-attachment: fixed; /* Mantiene lo sfondo fermo durante lo scorrimento */
+      background-position: center;
     }
 
-    /* Contenitore centrale limitato per restare comodo da leggere su mobile */
+    /* Contenitore centrale con larghezza massima comoda per mobile */
     .container {
       max-width: 480px;
       margin: 0 auto;
     }
 
-    /* Barra superiore con titolo a sinistra e bottone "+ Aggiungi" a destra */
+    /* Barra superiore con titolo a sinistra e pulsante "+ Aggiungi" a destra */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -53,7 +60,7 @@
       margin: 0;
     }
 
-    /* Bottone in alto a destra per aprire/chiudere il menu a tendina */
+    /* Pulsante in alto a destra che apre o chiude il modulo a tendina */
     .btn-add-toggle {
       padding: 10px 14px;
       border-radius: 12px;
@@ -67,14 +74,14 @@
       transition: all 0.2s;
     }
 
-    /* Stile del bottone quando la tendina è aperta */
+    /* Cambia aspetto del pulsante "+ Aggiungi" quando la tendina è aperta */
     .btn-add-toggle.open {
       background: var(--card);
       color: var(--primary);
       border-color: var(--border);
     }
 
-    /* Griglia a 2 colonne per i riquadri delle 4 persone */
+    /* Griglia a 2 colonne per le 4 schede persona */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -82,7 +89,7 @@
       margin-bottom: 18px;
     }
 
-    /* Singolo riquadro/scheda persona */
+    /* Singolo riquadro persona con immagine e nome allineati */
     .tab-btn {
       padding: 10px 12px;
       border-radius: 14px;
@@ -97,16 +104,17 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
 
-    /* Evidenziazione del riquadro della persona attualmente selezionata */
+    /* Evidenzia la scheda della persona attualmente selezionata */
     .tab-btn.active {
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
     }
 
-    /* Immagine circolare dentro i riquadri in alto */
+    /* Avatar circolare dentro i riquadri persona in alto */
     .person-avatar {
       width: 30px;
       height: 30px;
@@ -117,7 +125,7 @@
       background: var(--input-bg);
     }
 
-    /* Immagine circolare dentro ogni card di visita salvata */
+    /* Avatar circolare dentro ogni singola card di visita */
     .visit-avatar {
       width: 36px;
       height: 36px;
@@ -128,16 +136,17 @@
       background: var(--input-bg);
     }
 
-    /* Riquadro bianco arrotondato per il modulo */
+    /* Riquadro card principale per il modulo di inserimento/modifica */
     .card {
       background: var(--card);
       border-radius: 20px;
       padding: 18px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
       margin-bottom: 20px;
     }
 
-    /* Modulo nascosto di default e mostrato quando ha la classe .open */
+    /* Modulo nascosto finché non viene aggiunta la classe .open */
     .dropdown-form {
       display: none;
       animation: fadeDown 0.18s ease-out;
@@ -147,7 +156,7 @@
       display: block;
     }
 
-    /* Piccola animazione di apertura a tendina */
+    /* Animazione leggera di discesa quando si apre la tendina */
     @keyframes fadeDown {
       from {
         opacity: 0;
@@ -159,7 +168,7 @@
       }
     }
 
-    /* Intestazione interna del modulo */
+    /* Intestazione interna del modulo con titolo e pulsante Annulla */
     .card-header {
       font-size: 16px;
       font-weight: 700;
@@ -170,7 +179,7 @@
       gap: 8px;
     }
 
-    /* Pulsante per annullare la modifica di una visita */
+    /* Pulsante per uscire dalla modalità modifica e svuotare il form */
     .btn-cancel-edit {
       background: var(--input-bg);
       color: var(--text);
@@ -186,7 +195,7 @@
       margin-bottom: 14px;
     }
 
-    /* Affianca Data e Ora sulla stessa riga */
+    /* Dispone Data e Ora su due colonne affiancate */
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -203,7 +212,7 @@
     input, textarea {
       width: 100%;
       padding: 12px 14px;
-      border: none;
+      border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--input-bg);
       font-size: 15px;
@@ -216,7 +225,7 @@
       min-height: 75px;
     }
 
-    /* Bottone principale per salvare o aggiornare la visita */
+    /* Pulsante di invio per salvare o aggiornare la visita */
     .btn-submit {
       width: 100%;
       padding: 14px;
@@ -235,13 +244,14 @@
       cursor: not-allowed;
     }
 
-    /* Singola card di una visita in elenco */
+    /* Singola card di una visita salvata */
     .visit-item {
       background: var(--card);
       border-radius: 16px;
       padding: 14px 16px;
       margin-bottom: 10px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .visit-top {
@@ -270,7 +280,7 @@
       line-height: 1.45;
     }
 
-    /* Bottone "Modifica" sulla card: apre le azioni Modifica / Cancella */
+    /* Pulsante sulla card che apre il sottomenu Modifica / Cancella */
     .btn-edit-trigger {
       background: var(--edit-bg);
       border: 1px solid var(--border);
@@ -283,7 +293,7 @@
       white-space: nowrap;
     }
 
-    /* Contenitore delle due azioni che compaiono dopo aver cliccato "Modifica" */
+    /* Contenitore con i due pulsanti Modifica e Cancella */
     .manage-actions {
       margin-top: 12px;
       padding-top: 12px;
@@ -293,7 +303,7 @@
       gap: 8px;
     }
 
-    /* Bottone per caricare la visita nel modulo e modificarla */
+    /* Pulsante per caricare i dati della visita nel modulo e modificarli */
     .btn-action-edit {
       padding: 10px;
       border-radius: 11px;
@@ -305,7 +315,7 @@
       cursor: pointer;
     }
 
-    /* Bottone rosso per cancellare definitivamente la visita */
+    /* Pulsante per eliminare definitivamente la visita */
     .btn-action-delete {
       padding: 10px;
       border-radius: 11px;
@@ -317,15 +327,19 @@
       cursor: pointer;
     }
 
-    /* Messaggio mostrato quando la persona non ha visite */
+    /* Box mostrato quando non ci sono visite per la persona selezionata */
     .empty-msg {
       text-align: center;
       color: var(--muted);
       font-size: 14px;
       margin-top: 20px;
+      background: var(--card);
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
     }
 
-    /* Riga di stato sincronizzazione / eventuali errori Firebase */
+    /* Testo di stato della connessione e del salvataggio su Firebase */
     .status-msg {
       font-size: 12px;
       color: var(--muted);
@@ -337,16 +351,16 @@
 <body>
 
   <div class="container">
-    <!-- Barra superiore con titolo e pulsante a tendina "+ Aggiungi" -->
+    <!-- Intestazione con titolo e pulsante a tendina in alto a destra -->
     <div class="top-bar">
       <h1>Agenda visite</h1>
       <button type="button" class="btn-add-toggle" id="btnToggleMenu" onclick="toggleMenuAggiungi()">+ Aggiungi</button>
     </div>
 
-    <!-- Mostra se l'app è sincronizzata con Firebase o se c'è un errore -->
+    <!-- Stato sincronizzazione con Firebase -->
     <div id="statusMsg" class="status-msg">Connessione a Firebase...</div>
 
-    <!-- Riquadri di selezione persona con relativa immagine -->
+    <!-- Riquadri di selezione delle 4 persone con rispettiva immagine -->
     <div class="tabs">
       <button type="button" class="tab-btn active" id="btn-papa" onclick="selezionaPersona('Papà')">
         <img class="person-avatar" id="avatar-tab-papa" alt="Babbo">
@@ -366,7 +380,7 @@
       </button>
     </div>
 
-    <!-- Modulo a tendina per aggiungere una nuova visita o modificarne una esistente -->
+    <!-- Form a tendina per inserire una nuova visita o aggiornare una visita esistente -->
     <div class="card dropdown-form" id="formCard">
       <div class="card-header">
         <span id="formTitle">▼ + Aggiungi una visita</span>
@@ -404,16 +418,16 @@
       </form>
     </div>
 
-    <!-- Qui vengono generate dinamicamente le card delle visite della persona scelta -->
+    <!-- Contenitore dove vengono stampate le visite della persona scelta -->
     <div id="listaVisite"></div>
   </div>
 
-  <!-- Librerie ufficiali Firebase per inizializzare l'app e usare Cloud Firestore -->
+  <!-- SDK Firebase (compat) per inizializzare l'app e leggere/scrivere su Cloud Firestore -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // Configurazione del progetto Firebase Firestore
+    // Parametri di connessione al progetto Firebase Firestore
     const firebaseConfig = {
       apiKey: "AIzaSyBdBpYvXlMaim1R7it8FF0P-oeB8PckJDk",
       authDomain: "agenda-visite-60b51.firebaseapp.com",
@@ -423,7 +437,7 @@
       appId: "1:680081925285:web:b44fac627e8101ce76594c"
     };
 
-    // Genera un avatar SVG in formato immagine (data URL) con iniziale e colori dedicati
+    // Genera un'immagine SVG codificata come data URL con iniziale e colori dedicati
     function creaAvatarSvg(iniziale, sfondo, coloreTesto) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
         <rect width="80" height="80" rx="40" fill="${sfondo}"/>
@@ -434,38 +448,55 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    // Mappa delle immagini per ciascuna persona (puoi sostituirle con percorsi/URL di foto)
-    const IMMAGINI_PERSONE = {
+    // Immagini di riserva usate se non viene impostata una foto o se un file non si carica
+    const AVATAR_FALLBACK = {
       "Papà": creaAvatarSvg("B", "#dbeafe", "#1e3a8a"),
       "Mamma": creaAvatarSvg("M", "#fce7f3", "#9d174d"),
       "Genny": creaAvatarSvg("G", "#dcfce7", "#166534"),
       "Viviana": creaAvatarSvg("V", "#fef3c7", "#92400e")
     };
 
-    // Inserisce le immagini nei 4 riquadri in alto all'avvio della pagina
+    // Percorsi o URL delle immagini per ciascuna persona (sostituibili con foto caricate sul repo)
+    const IMMAGINI_PERSONE = {
+      "Papà": AVATAR_FALLBACK["Papà"],
+      "Mamma": AVATAR_FALLBACK["Mamma"],
+      "Genny": AVATAR_FALLBACK["Genny"],
+      "Viviana": AVATAR_FALLBACK["Viviana"]
+    };
+
+    // Assegna l'immagine a un tag <img> e ripristina il fallback se il caricamento fallisce
+    function applicaImmagineSicura(imgElement, persona) {
+      imgElement.onerror = function () {
+        this.onerror = null;
+        this.src = AVATAR_FALLBACK[persona];
+      };
+      imgElement.src = IMMAGINI_PERSONE[persona] || AVATAR_FALLBACK[persona];
+    }
+
+    // Inizializza le immagini nei 4 riquadri in alto al caricamento della pagina
     function impostaAvatarRiquadri() {
-      document.getElementById("avatar-tab-papa").src = IMMAGINI_PERSONE["Papà"];
-      document.getElementById("avatar-tab-mamma").src = IMMAGINI_PERSONE["Mamma"];
-      document.getElementById("avatar-tab-genny").src = IMMAGINI_PERSONE["Genny"];
-      document.getElementById("avatar-tab-viviana").src = IMMAGINI_PERSONE["Viviana"];
+      applicaImmagineSicura(document.getElementById("avatar-tab-papa"), "Papà");
+      applicaImmagineSicura(document.getElementById("avatar-tab-mamma"), "Mamma");
+      applicaImmagineSicura(document.getElementById("avatar-tab-genny"), "Genny");
+      applicaImmagineSicura(document.getElementById("avatar-tab-viviana"), "Viviana");
     }
 
     impostaAvatarRiquadri();
 
-    // Avvia Firebase e crea il riferimento alla raccolta "agenda_visite" su Firestore
+    // Inizializza Firebase e ottiene il riferimento alla collezione "agenda_visite"
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const visiteRef = db.collection('agenda_visite');
 
-    // Variabili di stato dell'applicazione
-    const persone = ['Papà', 'Mamma', 'Genny', 'Viviana'];
-    let personaSelezionata = 'Papà'; // Persona attiva al momento
-    let visite = [];                  // Lista completa delle visite lette da Firestore
-    let visitaInGestioneId = null;   // ID della visita con il menu "Modifica / Cancella" aperto
-    let idInModifica = null;          // ID della visita attualmente in modifica nel modulo
-    let menuAperto = false;           // Stato di apertura/chiusura della tendina del modulo
+    // Stato locale dell'applicazione
+    const persone = ['Papà', 'Mamma', 'Genny', 'Viviana']; // Elenco delle schede disponibili
+    let personaSelezionata = 'Papà'; // Persona attualmente attiva (chiave usata su Firestore)
+    let visite = [];                  // Tutte le visite ricevute da Firestore
+    let visitaInGestioneId = null;   // ID della card con il sottomenu Modifica / Cancella aperto
+    let idInModifica = null;          // ID del documento Firestore in fase di modifica
+    let menuAperto = false;           // Controlla se il form a tendina è aperto o chiuso
 
-    // Aggiorna visivamente la tendina del form e il testo del bottone "+ Aggiungi / Chiudi"
+    // Aggiorna la classe .open della tendina e l'etichetta del pulsante in alto a destra
     function aggiornaStatoTendina() {
       const card = document.getElementById('formCard');
       const btn = document.getElementById('btnToggleMenu');
@@ -474,7 +505,7 @@
       btn.textContent = menuAperto ? '✕ Chiudi' : '+ Aggiungi';
     }
 
-    // Apre o chiude il menu a tendina quando si clicca "+ Aggiungi" in alto a destra
+    // Apre o chiude il form a tendina quando si clicca "+ Aggiungi"
     function toggleMenuAggiungi() {
       if (menuAperto && idInModifica) {
         annullaModifica();
@@ -483,7 +514,7 @@
       aggiornaStatoTendina();
     }
 
-    // Cambia la persona attiva, chiude eventuali sottomenu e riaggiorna l'elenco visite
+    // Cambia la persona selezionata, chiude eventuali menu aperti e aggiorna l'elenco
     function selezionaPersona(persona) {
       personaSelezionata = persona;
       visitaInGestioneId = null;
@@ -500,7 +531,7 @@
       mostraVisite();
     }
 
-    // Ascolta in tempo reale le modifiche nella raccolta "agenda_visite" su Firestore
+    // Ascolta in tempo reale i cambiamenti sui documenti di "agenda_visite" su Firestore
     visiteRef.onSnapshot(
       (snapshot) => {
         visite = snapshot.docs.map(doc => ({
@@ -516,13 +547,13 @@
       }
     );
 
-    // Apre o chiude i due pulsanti "Modifica" e "Cancella" sulla card della visita
+    // Mostra o nasconde i pulsanti "Modifica" e "Cancella" sulla card scelta
     function apriMenuGestione(id) {
       visitaInGestioneId = (visitaInGestioneId === id) ? null : id;
       mostraVisite();
     }
 
-    // Carica i dati della visita selezionata dentro il modulo per modificarla
+    // Popola i campi del form con i dati della visita da modificare e apre la tendina
     function avviaModifica(id) {
       const v = visite.find(item => item.id === id);
       if (!v) return;
@@ -546,7 +577,7 @@
       document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // Ripristina il modulo in modalità "nuova visita" e svuota i campi
+    // Svuota il form e riporta il modulo alla modalità "Aggiungi una visita"
     function annullaModifica() {
       idInModifica = null;
       document.getElementById('visitForm').reset();
@@ -555,14 +586,15 @@
       document.getElementById('btnAnnullaModifica').style.display = 'none';
     }
 
-    // Crea una nuova visita o aggiorna una visita esistente su Cloud Firestore
+    // Salva una nuova visita o aggiorna quella esistente su Cloud Firestore
     async function salvaVisita(e) {
-      e.preventDefault();
+      e.preventDefault(); // Impedisce il ricaricamento standard della pagina all'invio del form
       const btn = document.getElementById('btnSalva');
       const status = document.getElementById('statusMsg');
       btn.disabled = true;
       btn.textContent = idInModifica ? 'Aggiornamento...' : 'Salvataggio...';
 
+      // Oggetto con i dati raccolti dai campi del form
       const datiVisita = {
         persona: personaSelezionata,
         visita: document.getElementById('visita').value.trim(),
@@ -574,7 +606,7 @@
 
       try {
         if (idInModifica) {
-          // Aggiorna il documento esistente su Firestore
+          // Aggiorna il documento esistente aggiungendo il timestamp di modifica
           await visiteRef.doc(idInModifica).update({
             ...datiVisita,
             aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp()
@@ -584,7 +616,7 @@
           menuAperto = false;
           aggiornaStatoTendina();
         } else {
-          // Aggiunge un nuovo documento su Firestore
+          // Crea un nuovo documento su Firestore con il timestamp di creazione
           await visiteRef.add({
             ...datiVisita,
             creatoIl: firebase.firestore.FieldValue.serverTimestamp()
@@ -604,7 +636,7 @@
       }
     }
 
-    // Cancella definitivamente una visita da Cloud Firestore dopo conferma
+    // Chiede conferma ed elimina definitivamente la visita da Cloud Firestore
     async function eliminaVisita(id) {
       const conferma = confirm('Vuoi davvero cancellare questa visita?');
       if (!conferma) return;
@@ -624,29 +656,31 @@
       }
     }
 
-    // Filtra le visite della persona scelta, le ordina per data/ora e le disegna a schermo
+    // Filtra le visite per la persona attiva, le ordina cronologicamente e genera l'HTML delle card
     function mostraVisite() {
       const contenitore = document.getElementById('listaVisite');
+      const nomeVisualizzato = personaSelezionata === 'Papà' ? 'Babbo' : personaSelezionata;
       const filtrate = visite
         .filter(v => v.persona === personaSelezionata)
         .sort((a, b) => ((a.data || '') + (a.ora || '')).localeCompare((b.data || '') + (b.ora || '')));
 
       if (filtrate.length === 0) {
-        contenitore.innerHTML = `<div class="empty-msg">Nessuna visita in programma per ${personaSelezionata}.</div>`;
+        contenitore.innerHTML = `<div class="empty-msg">Nessuna visita in programma per ${nomeVisualizzato}.</div>`;
         return;
       }
 
-      const avatarSrc = IMMAGINI_PERSONE[personaSelezionata] || IMMAGINI_PERSONE["Papà"];
+      const avatarSrc = IMMAGINI_PERSONE[personaSelezionata] || AVATAR_FALLBACK[personaSelezionata];
+      const fallbackSrc = AVATAR_FALLBACK[personaSelezionata];
 
       contenitore.innerHTML = filtrate.map(v => {
-        const dataFormattata = v.data ? v.data.split('-').reverse().join('/') : '';
+        const dataFormattata = v.data ? v.data.split('-').reverse().join('/') : ''; // Converte YYYY-MM-DD in DD/MM/YYYY
         const actionsAperte = visitaInGestioneId === v.id;
 
         return `
           <div class="visit-item">
             <div class="visit-top">
               <div class="visit-info-wrap">
-                <img class="visit-avatar" src="${avatarSrc}" alt="${personaSelezionata}">
+                <img class="visit-avatar" src="${avatarSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}'" alt="${nomeVisualizzato}">
                 <div>
                   <div class="visit-title">${v.visita}</div>
                   <div class="visit-meta">
