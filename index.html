@@ -340,7 +340,7 @@
       line-height: 1.45;
     }
 
-    /* Pulsante "Modifica" sulla card che apre le azioni Modifica e Cancella */
+    /* Pulsante "Modifica" sulla card che apre le azioni Modifica, Promemoria e Cancella */
     .btn-edit-trigger {
       background: var(--edit-bg);
       border: 1px solid var(--border);
@@ -353,13 +353,13 @@
       white-space: nowrap;
     }
 
-    /* Contenitore delle due azioni Modifica e Cancella */
+    /* Contenitore delle tre azioni Modifica, Promemoria e Cancella */
     .manage-actions {
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
     }
 
@@ -369,6 +369,18 @@
       border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Pulsante per scaricare il promemoria da aggiungere al calendario personale */
+    .btn-action-reminder {
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card);
       color: var(--text);
       font-size: 14px;
       font-weight: 600;
@@ -609,7 +621,7 @@
     const persone = ['Papà', 'Mamma', 'Genny', 'Viviana']; // Schede persone disponibili
     let personaSelezionata = 'Papà'; // Persona attualmente attiva
     let visite = [];                  // Tutte le visite ricevute da Firestore
-    let visitaInGestioneId = null;   // ID della card con il sottomenu Modifica / Cancella aperto
+    let visitaInGestioneId = null;   // ID della card con il sottomenu Modifica / Promemoria / Cancella aperto
     let idInModifica = null;          // ID della visita attualmente caricata nel form per la modifica
     let menuAperto = false;           // Stato del form a tendina (aperto/chiuso)
 
@@ -688,10 +700,67 @@
       }
     );
 
-    // Apre o chiude i pulsanti "Modifica" e "Cancella" sulla card scelta
+    // Apre o chiude i pulsanti "Modifica", "Promemoria" e "Cancella" sulla card scelta
     function apriMenuGestione(id) {
       visitaInGestioneId = (visitaInGestioneId === id) ? null : id;
       mostraVisite();
+    }
+
+    // Protegge i caratteri speciali per il formato iCalendar (.ics)
+    function escIcs(testo) {
+      return String(testo || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+    }
+
+    // Crea un file .ics con la visita e un avviso 1 giorno prima, da aprire nel calendario personale
+    function scaricaPromemoria(id) {
+      const v = visite.find(item => item.id === id);
+      if (!v || !v.data) return;
+
+      const [anno, mese, giorno] = v.data.split('-').map(Number);
+      const [ore, minuti] = (v.ora || '09:00').split(':').map(Number);
+      const inizio = new Date(anno, mese - 1, giorno, ore, minuti);
+      const fine = new Date(inizio.getTime() + 60 * 60 * 1000); // durata stimata: 1 ora
+
+      const pad = n => String(n).padStart(2, '0');
+      const formatta = d =>
+        `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+
+      const nomePersona = getNomeVisualizzato(v.persona);
+      const righe = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Agenda visite//IT',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${v.id}@agenda-visite`,
+        `DTSTAMP:${formatta(new Date())}`,
+        `DTSTART:${formatta(inizio)}`,
+        `DTEND:${formatta(fine)}`,
+        `SUMMARY:${escIcs(v.visita + ' - ' + nomePersona)}`,
+        `LOCATION:${escIcs(v.dove)}`,
+        `DESCRIPTION:${escIcs(v.note)}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Domani: ${escIcs(v.visita)} - ${escIcs(nomePersona)}`,
+        'TRIGGER:-P1D', // avviso 1 giorno prima
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ];
+
+      const blob = new Blob([righe.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `visita-${nomePersona}-${v.data}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     // Carica i dati della visita selezionata dentro il form e apre la tendina in modalità modifica
@@ -841,6 +910,7 @@
             ${actionsAperte ? `
               <div class="manage-actions">
                 <button type="button" class="btn-action-edit" onclick="avviaModifica('${v.id}')">✎ Modifica</button>
+                <button type="button" class="btn-action-reminder" onclick="scaricaPromemoria('${v.id}')">📅 Promemoria</button>
                 <button type="button" class="btn-action-delete" onclick="eliminaVisita('${v.id}')">🗑 Cancella</button>
               </div>
             ` : ''}
