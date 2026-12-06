@@ -1,528 +1,450 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8"> <!-- Imposta la codifica UTF-8 per visualizzare correttamente accenti ed emoji -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adatta la pagina a smartphone, tablet e PC -->
-  <title>Agenda visite</title> <!-- Titolo visualizzato nella scheda del browser -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Agenda visite</title>
   <style>
-    /* Variabili CSS centralizzate per gestire colori, sfondi e bordi in un unico punto */
+    /* Colori e variabili centrali: basta cambiare qui per modificare l'aspetto dell'intera app */
     :root {
-      --bg: #eef5f7; /* Colore di base dello sfondo */
-      --card: rgba(255, 255, 255, 0.96); /* Sfondo card leggermente trasparente per far intravedere lo sfondo */
-      --input-bg: #f1f5f9; /* Colore di sfondo dei campi di input e textarea */
-      --text: #0f172a; /* Colore principale del testo */
-      --muted: #64748b; /* Colore secondario per date, luoghi, note e stato */
-      --border: #e2e8f0; /* Colore dei bordi sottili */
-      --primary: #0f172a; /* Colore principale per pulsanti e scheda attiva */
-      --danger: #dc2626; /* Colore rosso per l'azione di cancellazione */
-      --danger-bg: #fef2f2; /* Sfondo rosso chiaro per il pulsante Cancella */
-      --edit-bg: #f8fafc; /* Sfondo chiaro per il pulsante Modifica sulla card */
+      --bg-top: #e0f2fe;
+      --bg-bottom: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --input-bg: #f1f5f9;
+      --pill-bg: #f1f5f9;      /* sfondo grigio chiaro del contatore giorni/mesi */
+      --primary: #0f172a;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
     }
 
-    /* Imposta box-sizing e font di sistema su tutti gli elementi */
     * {
-      box-sizing: border-box; /* Include bordi e padding nel calcolo di larghezza e altezza */
+      box-sizing: border-box;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    /* Sfondo a tema visite/sanitario con velatura chiara per mantenere alta la leggibilità */
     body {
       margin: 0;
-      padding: 20px 16px;
-      min-height: 100vh; /* Garantisce che lo sfondo copra l'intera altezza della schermata */
+      min-height: 100vh;
       color: var(--text);
-      background-color: var(--bg);
-      background-image:
-        linear-gradient(rgba(244, 248, 250, 0.84), rgba(244, 248, 250, 0.84)), /* Velatura chiara sopra l'immagine */
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%230284c7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'%3E%3Cpath d='M55 40h20v20h20v20H75v20H55V80H35V60h20z'/%3E%3Cpath d='M165 55c-8-10-24-8-29 4-4 10 2 22 29 38 27-16 33-28 29-38-5-12-21-14-29-4z'/%3E%3Crect x='40' y='145' width='50' height='45' rx='8'/%3E%3Cpath d='M40 160h50M55 138v14M75 138v14'/%3E%3Cpath d='M145 168h14l6-14 10 28 8-14h17'/%3E%3C/g%3E%3C/svg%3E"); /* Pattern sanitario vettoriale */
-      background-attachment: fixed; /* Tiene lo sfondo fermo durante lo scorrimento della pagina */
-      background-position: center;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 45%) fixed;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 110px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Contenitore centrale dimensionato per una lettura comoda su telefono e schermo */
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
-    }
+    body.no-scroll { overflow: hidden; }
 
-    /* Barra superiore con titolo a sinistra e pulsante "+ Aggiungi" a destra */
-    .top-bar {
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* Intestazione con saluto e pulsante stampa */
+    .hero {
       display: flex;
       justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 28px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
+    .hero-sub { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .status-msg { font-size: 12px; color: var(--danger); margin-bottom: 10px; word-break: break-word; }
+    .status-msg:empty { display: none; }
+
+    /* Selettore persone: 4 schede con avatar */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 2px solid transparent;
+      border-radius: 18px;
+      padding: 10px 4px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      border-color: var(--accent);
+      color: var(--text);
+      transform: translateY(-2px);
+    }
+    .person-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+      background: var(--input-bg);
+    }
+
+    /* Riepilogo della persona selezionata */
+    .summary {
+      background: linear-gradient(135deg, var(--accent) 0%, #0f172a 130%);
+      color: #ffffff;
+      border-radius: 22px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .summary-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .summary-name { font-size: 18px; font-weight: 800; }
+    .summary-count { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+    .summary-next { font-size: 13px; margin-top: 6px; background: rgba(255,255,255,0.18); padding: 5px 10px; border-radius: 999px; display: inline-block; }
+
+    /* Titoli di sezione */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 20px 4px 10px;
+    }
+
+    /* Card di una visita */
+    .visit-card {
+      position: relative;
+      display: flex;
+      gap: 14px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--accent);
+    }
+    .visit-card.prossima { box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); }
+    .visit-card.passata { opacity: 0.6; }
+
+    /* Blocco data colorato a sinistra */
+    .date-block {
+      min-width: 60px;
+      height: 64px;
+      border-radius: 16px;
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .d-giorno { font-size: 24px; font-weight: 800; line-height: 1; }
+    .d-mese { font-size: 12px; font-weight: 600; text-transform: uppercase; margin-top: 3px; opacity: 0.95; }
+
+    .visit-body { flex: 1; min-width: 0; }
+    .visit-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; word-break: break-word; }
+    .visit-meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .visit-note {
+      font-size: 13px;
+      color: #334155;
+      background: var(--input-bg);
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    /* Badge "Prossima" sulla visita più vicina */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
       margin-bottom: 6px;
     }
 
-    h1 {
-      font-size: 26px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    /* Pulsante in alto a destra per aprire o chiudere il menu a tendina */
-    .btn-add-toggle {
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--primary);
-      background: var(--primary);
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s;
-    }
-
-    /* Aspetto del pulsante "+ Aggiungi" quando il menu a tendina è aperto */
-    .btn-add-toggle.open {
-      background: var(--card);
-      color: var(--primary);
-      border-color: var(--border);
-    }
-
-    /* Griglia a 2 colonne per le 4 schede persona */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    /* Riquadro cliccabile di ciascuna persona con avatar e nome */
-    .tab-btn {
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-
-    /* Stile della scheda persona attualmente selezionata */
-    .tab-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
-    }
-
-    /* Immagine circolare della persona dentro i riquadri in alto */
-    .person-avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      object-fit: cover;
-      flex-shrink: 0;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      background: var(--input-bg);
-    }
-
-    /* Immagine circolare della persona dentro ogni card di visita */
-    .visit-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      object-fit: cover;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-    }
-
-    /* Piccolo riquadro di riepilogo della persona attiva con pulsante per stampare tutte le sue prenotazioni */
-    .person-toolbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-    }
-
-    /* Gruppo a sinistra nella barra persona con avatar, nome e conteggio visite */
-    .person-toolbar-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    /* Nome della persona attiva nella barra di stampa */
-    .person-toolbar-name {
-      font-size: 14px;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    /* Contatore delle prenotazioni della persona attiva */
-    .person-toolbar-count {
+    /* Contatore giorni e mesi con sfondo grigio chiaro */
+    .pill {
+      display: inline-block;
+      background: var(--pill-bg);
+      color: #334155;
       font-size: 12px;
-      color: var(--muted);
-      line-height: 1.2;
-      margin-top: 2px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-top: 8px;
     }
 
-    /* Piccolo pulsante per stampare tutte le prenotazioni della persona selezionata */
-    .btn-print-person {
+    /* Azioni rapide sulla card */
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .card-actions button {
+      border: 1px solid var(--border);
       background: var(--input-bg);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
+      border-radius: 12px;
+      padding: 9px 8px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s;
+    }
+    .card-actions button.danger {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+      padding: 9px 12px;
     }
 
-    .btn-print-person:hover:not(:disabled) {
-      background: #e2e8f0;
-    }
-
-    .btn-print-person:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    /* Card contenitore del form a tendina */
-    .card {
+    /* Stato vuoto */
+    .empty {
+      text-align: center;
       background: var(--card);
-      border-radius: 20px;
-      padding: 18px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-      border: 1px solid var(--border);
-      margin-bottom: 20px;
+      border-radius: 22px;
+      padding: 32px 20px;
+      box-shadow: var(--shadow);
+      color: var(--muted);
+      font-size: 14px;
     }
-
-    /* Form nascosto finché non viene aggiunta la classe .open */
-    .dropdown-form {
-      display: none;
-      animation: fadeDown 0.18s ease-out;
-    }
-
-    .dropdown-form.open {
-      display: block;
-    }
-
-    /* Animazione di apertura a tendina */
-    @keyframes fadeDown {
-      from {
-        opacity: 0;
-        transform: translateY(-6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Intestazione interna del modulo */
-    .card-header {
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Pulsante per annullare la modifica in corso */
-    .btn-cancel-edit {
-      background: var(--input-bg);
-      color: var(--text);
+    .empty-emoji { font-size: 44px; margin-bottom: 8px; }
+    .empty h3 { color: var(--text); margin: 0 0 6px; font-size: 18px; }
+    .empty button {
+      margin-top: 16px;
+      background: var(--primary);
+      color: #ffffff;
       border: none;
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 12px;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .form-group {
-      margin-bottom: 14px;
+    /* Pulsante flottante "+" per aggiungere una visita */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 300;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+      z-index: 40;
+      transition: transform 0.15s;
+    }
+    .fab:active { transform: scale(0.94); }
+
+    /* Foglio dal basso con il form */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      background: var(--card);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 26px 26px 0 0;
+      padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      max-height: 92vh;
+      overflow-y: auto;
+      animation: salita 0.22s ease-out;
+    }
+    @keyframes salita {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--border);
+      margin: 0 auto 12px;
+    }
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .sheet-header h2 { font-size: 19px; margin: 0; }
+    .sheet-close {
+      background: var(--input-bg);
+      border: none;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 16px;
+      cursor: pointer;
     }
 
-    /* Griglia a 2 colonne per Data e Ora */
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
+    .form-group { margin-bottom: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
     input, textarea {
       width: 100%;
       padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--input-bg);
-      font-size: 15px;
+      font-size: 16px; /* 16px evita lo zoom automatico su iPhone */
       color: var(--text);
       outline: none;
     }
+    input:focus, textarea:focus { border-color: #94a3b8; background: #ffffff; }
+    textarea { resize: vertical; min-height: 75px; }
 
-    textarea {
-      resize: vertical;
-      min-height: 75px;
-    }
-
-    /* Pulsante principale per salvare o aggiornare la visita */
     .btn-submit {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
       margin-top: 6px;
       border: none;
-      border-radius: 14px;
+      border-radius: 16px;
       background: var(--primary);
       color: #ffffff;
       font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-submit:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    /* Singola card di una visita prenotata */
-    .visit-item {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    .visit-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .visit-info-wrap {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .visit-title {
       font-weight: 700;
-      font-size: 16px;
-      margin-bottom: 4px;
-    }
-
-    .visit-meta {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    /* Pulsante "Modifica" sulla card che apre le azioni Modifica, Promemoria e Cancella */
-    .btn-edit-trigger {
-      background: var(--edit-bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 13px;
-      font-weight: 600;
       cursor: pointer;
+    }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Notifica breve in basso */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 100px;
+      transform: translate(-50%, 20px);
+      background: var(--primary);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 60;
       white-space: nowrap;
     }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* Contenitore delle tre azioni Modifica, Promemoria e Cancella */
-    .manage-actions {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* Pulsante per caricare la visita nel modulo e modificarla */
-    .btn-action-edit {
-      padding: 10px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Pulsante per scaricare il promemoria da aggiungere al calendario personale */
-    .btn-action-reminder {
-      padding: 10px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Pulsante per eliminare definitivamente la visita */
-    .btn-action-delete {
-      padding: 10px;
-      border-radius: 11px;
-      border: 1px solid #fecaca;
-      background: var(--danger-bg);
-      color: var(--danger);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Messaggio quando non ci sono visite per la persona selezionata */
-    .empty-msg {
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      margin-top: 20px;
-      background: var(--card);
-      padding: 16px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-
-    /* Riga di stato sincronizzazione / errori Firebase */
-    .status-msg {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 12px;
-      word-break: break-word;
-    }
-
-    /* Regole dedicate alla stampa: nasconde controlli e sfondi così stampa solo l'elenco prenotazioni */
+    /* Stampa: solo l'elenco delle visite, senza controlli */
     @media print {
-      body {
-        background: #ffffff !important;
-        background-image: none !important;
-        padding: 0 !important;
-        color: #000000 !important;
-      }
-
-      .container {
-        max-width: 100% !important;
-      }
-
-      .btn-add-toggle,
-      .status-msg,
-      .tabs,
-      .btn-print-person,
-      .dropdown-form,
-      .btn-edit-trigger,
-      .manage-actions {
-        display: none !important;
-      }
-
-      .person-toolbar {
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 0 12px 0 !important;
-        margin-bottom: 14px !important;
-        border-bottom: 1px solid #cbd5e1 !important;
-        border-radius: 0 !important;
-      }
-
-      .visit-item {
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-        break-inside: avoid;
-      }
+      body { background: #ffffff !important; padding: 0 !important; color: #000000 !important; }
+      .container { max-width: 100% !important; }
+      .icon-btn, .tabs, .summary-next, .card-actions, .fab, .sheet-overlay, .toast, .status-msg { display: none !important; }
+      .summary { background: none !important; color: #000000 !important; box-shadow: none !important; padding: 0 0 10px !important; border-bottom: 1px solid #cbd5e1; border-radius: 0 !important; }
+      .summary-avatar { display: none; }
+      .visit-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; border-left: 5px solid #cbd5e1 !important; break-inside: avoid; opacity: 1 !important; }
+      .pill, .badge { border: 1px solid #94a3b8; color: #000000 !important; background: none !important; }
     }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <!-- Intestazione superiore con titolo e pulsante a tendina "+ Aggiungi" -->
-    <div class="top-bar">
-      <h1>Agenda visite</h1>
-      <button type="button" class="btn-add-toggle" id="btnToggleMenu" onclick="toggleMenuAggiungi()">+ Aggiungi</button>
-    </div>
 
-    <!-- Stato di connessione e sincronizzazione con Firebase -->
-    <div id="statusMsg" class="status-msg">Connessione a Firebase...</div>
-
-    <!-- Riquadri di selezione delle 4 persone con rispettiva immagine -->
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="btn-papa" onclick="selezionaPersona('Papà')">
-        <img class="person-avatar" id="avatar-tab-papa" alt="Babbo">
-        <span>Babbo</span>
-      </button>
-      <button type="button" class="tab-btn" id="btn-mamma" onclick="selezionaPersona('Mamma')">
-        <img class="person-avatar" id="avatar-tab-mamma" alt="Mamma">
-        <span>Mamma</span>
-      </button>
-      <button type="button" class="tab-btn" id="btn-genny" onclick="selezionaPersona('Genny')">
-        <img class="person-avatar" id="avatar-tab-genny" alt="Genny">
-        <span>Genny</span>
-      </button>
-      <button type="button" class="tab-btn" id="btn-viviana" onclick="selezionaPersona('Viviana')">
-        <img class="person-avatar" id="avatar-tab-viviana" alt="Viviana">
-        <span>Viviana</span>
-      </button>
-    </div>
-
-    <!-- Piccolo riquadro per la persona attiva con conteggio prenotazioni e pulsante per stamparle tutte -->
-    <div class="person-toolbar" id="personToolbar">
-      <div class="person-toolbar-info">
-        <img class="person-avatar" id="avatar-toolbar" alt="Persona selezionata">
-        <div>
-          <div class="person-toolbar-name" id="toolbarPersonaNome">Babbo</div>
-          <div class="person-toolbar-count" id="toolbarConteggio">0 prenotazioni</div>
-        </div>
+    <!-- Intestazione con saluto e stampa -->
+    <header class="hero">
+      <div>
+        <h1>🩺 Agenda visite</h1>
+        <p class="hero-sub" id="saluto">Le visite di famiglia, tutte in un posto</p>
       </div>
-      <button type="button" class="btn-print-person" id="btnStampaPersona" onclick="stampaPrenotazioniPersona()">🖨 Stampa</button>
-    </div>
+      <button type="button" class="icon-btn" id="btnStampaPersona" onclick="stampaPrenotazioniPersona()" title="Stampa le visite">🖨</button>
+    </header>
 
-    <!-- Form a tendina per aggiungere una nuova visita o aggiornare una visita esistente -->
-    <div class="card dropdown-form" id="formCard">
-      <div class="card-header">
-        <span id="formTitle">▼ + Aggiungi una visita</span>
-        <button type="button" class="btn-cancel-edit" id="btnAnnullaModifica" style="display: none;" onclick="annullaModifica()">Annulla</button>
+    <div id="statusMsg" class="status-msg"></div>
+
+    <!-- Selezione persona -->
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- Riepilogo della persona selezionata -->
+    <section class="summary" id="riepilogo" style="--accent:#1d4ed8">
+      <img class="summary-avatar" id="avatar-riepilogo" alt="">
+      <div>
+        <div class="summary-name" id="riepilogoNome">Babbo</div>
+        <div class="summary-count" id="riepilogoConteggio"></div>
+        <div class="summary-next" id="riepilogoProssima" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- Elenco visite -->
+    <main id="listaVisite"></main>
+  </div>
+
+  <!-- Pulsante flottante per aggiungere una visita -->
+  <button type="button" class="fab" onclick="apriForm()" aria-label="Aggiungi una visita">+</button>
+
+  <!-- Foglio con il form per aggiungere o modificare una visita -->
+  <div class="sheet-overlay" id="formCard" onclick="if(event.target===this) chiudiForm()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="formTitle">Nuova visita</h2>
+        <button type="button" class="sheet-close" onclick="chiudiForm()" aria-label="Chiudi">✕</button>
       </div>
 
       <form id="visitForm" onsubmit="salvaVisita(event)">
         <div class="form-group">
-          <label for="visita">Visita</label>
+          <label for="visita">Che visita è?</label>
           <input type="text" id="visita" placeholder="es. Controllo cardiologico" required>
         </div>
 
         <div class="row form-group">
           <div>
-            <label for="data">Data</label>
+            <label for="data">Quando (giorno)</label>
             <input type="date" id="data" required>
           </div>
           <div>
-            <label for="ora">Ora</label>
+            <label for="ora">Ore</label>
             <input type="time" id="ora" required>
           </div>
         </div>
@@ -540,12 +462,11 @@
         <button type="submit" class="btn-submit" id="btnSalva">Salva visita</button>
       </form>
     </div>
-
-    <!-- Contenitore in cui vengono mostrate le prenotazioni della persona scelta -->
-    <div id="listaVisite"></div>
   </div>
 
-  <!-- Librerie Firebase (compat) per inizializzare l'app e usare Cloud Firestore -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase (compat) per Cloud Firestore -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
@@ -560,7 +481,20 @@
       appId: "1:680081925285:web:b44fac627e8101ce76594c"
     };
 
-    // Genera un'immagine SVG in formato data URL con iniziale e colori dedicati
+    // Colore di accento per ogni persona (usato su card, schede e riepilogo)
+    const COLORI = {
+      "Papà": "#1d4ed8",
+      "Mamma": "#be185d",
+      "Genny": "#15803d",
+      "Viviana": "#b45309"
+    };
+
+    // Nomi dei mesi e dei giorni in italiano
+    const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+    const MESI_BREVI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+    const GIORNI = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+
+    // Genera un avatar SVG con iniziale e colori dedicati
     function creaAvatarSvg(iniziale, sfondo, coloreTesto) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
         <rect width="80" height="80" rx="40" fill="${sfondo}"/>
@@ -571,15 +505,13 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    // Immagini di riserva usate se manca una foto o se un file non si carica
+    // Immagini di riserva e immagini delle persone (sostituibili con percorsi di file)
     const AVATAR_FALLBACK = {
       "Papà": creaAvatarSvg("B", "#dbeafe", "#1e3a8a"),
       "Mamma": creaAvatarSvg("M", "#fce7f3", "#9d174d"),
       "Genny": creaAvatarSvg("G", "#dcfce7", "#166534"),
       "Viviana": creaAvatarSvg("V", "#fef3c7", "#92400e")
     };
-
-    // Immagini configurate per ciascuna persona (puoi sostituirle con percorsi di file immagine)
     const IMMAGINI_PERSONE = {
       "Papà": AVATAR_FALLBACK["Papà"],
       "Mamma": AVATAR_FALLBACK["Mamma"],
@@ -587,12 +519,13 @@
       "Viviana": AVATAR_FALLBACK["Viviana"]
     };
 
-    // Restituisce il nome leggibile della persona ("Babbo" al posto della chiave interna "Papà")
+    // Persone disponibili: la chiave interna "Papà" si mostra come "Babbo"
+    const persone = ['Papà', 'Mamma', 'Genny', 'Viviana'];
     function getNomeVisualizzato(persona) {
       return persona === 'Papà' ? 'Babbo' : persona;
     }
 
-    // Imposta l'immagine su un elemento <img> con ripristino automatico sul fallback in caso di errore
+    // Imposta un'immagine con fallback automatico in caso di errore
     function applicaImmagineSicura(imgElement, persona) {
       imgElement.onerror = function () {
         this.onerror = null;
@@ -602,111 +535,277 @@
       imgElement.src = IMMAGINI_PERSONE[persona] || AVATAR_FALLBACK[persona];
     }
 
-    // Aggiorna gli avatar nei 4 riquadri in alto all'avvio
-    function impostaAvatarRiquadri() {
-      applicaImmagineSicura(document.getElementById("avatar-tab-papa"), "Papà");
-      applicaImmagineSicura(document.getElementById("avatar-tab-mamma"), "Mamma");
-      applicaImmagineSicura(document.getElementById("avatar-tab-genny"), "Genny");
-      applicaImmagineSicura(document.getElementById("avatar-tab-viviana"), "Viviana");
+    // Protegge il testo inserito dall'utente prima di mostrarlo nella pagina
+    function escHtml(testo) {
+      return String(testo ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
     }
 
-    impostaAvatarRiquadri();
-
-    // Avvia Firebase e crea il riferimento alla raccolta "agenda_visite" su Cloud Firestore
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-    const visiteRef = db.collection('agenda_visite');
-
-    // Variabili di stato dell'applicazione
-    const persone = ['Papà', 'Mamma', 'Genny', 'Viviana']; // Schede persone disponibili
-    let personaSelezionata = 'Papà'; // Persona attualmente attiva
-    let visite = [];                  // Tutte le visite ricevute da Firestore
-    let visitaInGestioneId = null;   // ID della card con il sottomenu Modifica / Promemoria / Cancella aperto
-    let idInModifica = null;          // ID della visita attualmente caricata nel form per la modifica
-    let menuAperto = false;           // Stato del form a tendina (aperto/chiuso)
-
-    // Aggiorna la classe .open della tendina e il testo del bottone in alto a destra
-    function aggiornaStatoTendina() {
-      const card = document.getElementById('formCard');
-      const btn = document.getElementById('btnToggleMenu');
-      card.classList.toggle('open', menuAperto);
-      btn.classList.toggle('open', menuAperto);
-      btn.textContent = menuAperto ? '✕ Chiudi' : '+ Aggiungi';
+    // Saluto in base all'ora del giorno
+    function impostaSaluto() {
+      const ora = new Date().getHours();
+      const saluto = ora < 12 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera';
+      document.getElementById('saluto').textContent = `${saluto}! Ecco le visite di famiglia.`;
     }
 
-    // Apre o chiude il form a tendina al clic su "+ Aggiungi"
-    function toggleMenuAggiungi() {
-      if (menuAperto && idInModifica) {
-        annullaModifica();
+    // Mostra un messaggio breve in basso
+    function mostraToast(messaggio) {
+      const t = document.getElementById('toast');
+      t.textContent = messaggio;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // Crea le schede delle persone con avatar e colore dedicato
+    function renderTabs() {
+      const contenitore = document.getElementById('tabs');
+      contenitore.innerHTML = persone.map(p => `
+        <button type="button" class="tab-btn ${p === personaSelezionata ? 'active' : ''}"
+                style="--accent:${COLORI[p]}" onclick="selezionaPersona('${p}')">
+          <img class="person-avatar" data-persona="${p}" alt="">
+          <span>${getNomeVisualizzato(p)}</span>
+        </button>
+      `).join('');
+      contenitore.querySelectorAll('img[data-persona]').forEach(img => applicaImmagineSicura(img, img.dataset.persona));
+    }
+
+    // Variabili di stato
+    let personaSelezionata = 'Papà';
+    let visite = [];
+    let idInModifica = null;
+
+    // Date e calcolo del tempo che manca alla visita
+    function giornoDi(v) {
+      const [anno, mese, giorno] = v.data.split('-').map(Number);
+      return new Date(anno, mese - 1, giorno);
+    }
+
+    function inizioOggi() {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    // Restituisce quanti mesi e giorni mancano alla visita, oppure se è oggi o già passata
+    function contoAllaVisita(v) {
+      const oggi = inizioOggi();
+      const giorno = giornoDi(v);
+      if (giorno < oggi) return { passata: true };
+      if (giorno.getTime() === oggi.getTime()) return { oggi: true };
+
+      let mesi = (giorno.getFullYear() - oggi.getFullYear()) * 12 + (giorno.getMonth() - oggi.getMonth());
+      let ancora = new Date(oggi.getFullYear(), oggi.getMonth() + mesi, oggi.getDate());
+      if (ancora > giorno) {
+        mesi--;
+        ancora = new Date(oggi.getFullYear(), oggi.getMonth() + mesi, oggi.getDate());
       }
-      menuAperto = !menuAperto;
-      aggiornaStatoTendina();
+      const giorni = Math.round((giorno - ancora) / 86400000);
+      return { mesi, giorni };
     }
 
-    // Cambia la persona attiva, chiude eventuali sottomenu e aggiorna barra e elenco visite
+    // Testo leggibile del conto alla rovescia, es. "Mancano 2 mesi e 5 giorni"
+    function testoConto(c) {
+      if (c.passata) return 'Già svolta';
+      if (c.oggi) return 'È oggi!';
+      const parti = [];
+      if (c.mesi > 0) parti.push(`${c.mesi} ${c.mesi === 1 ? 'mese' : 'mesi'}`);
+      if (c.giorni > 0 || c.mesi === 0) parti.push(`${c.giorni} ${c.giorni === 1 ? 'giorno' : 'giorni'}`);
+      return 'Mancano ' + parti.join(' e ');
+    }
+
+    // Converte la data della visita in ordinamento cronologico
+    function chiaveOrdinamento(v) {
+      return (v.data || '') + (v.ora || '');
+    }
+
+    // Costruisce la card di una visita
+    function cardVisita(v, prossima) {
+      const g = giornoDi(v);
+      const conto = contoAllaVisita(v);
+      const dataLunga = `${GIORNI[g.getDay()]} ${g.getDate()} ${MESI[g.getMonth()]}`;
+      const classi = ['visit-card', conto.passata ? 'passata' : '', prossima ? 'prossima' : ''].join(' ');
+
+      return `
+        <article class="${classi}" style="--accent:${COLORI[v.persona]}">
+          <div class="date-block">
+            <span class="d-giorno">${g.getDate()}</span>
+            <span class="d-mese">${MESI_BREVI[g.getMonth()]}</span>
+          </div>
+          <div class="visit-body">
+            ${prossima ? '<span class="badge">⭐ Prossima</span>' : ''}
+            <h3 class="visit-title">${escHtml(v.visita)}</h3>
+            <div class="visit-meta">🕒 ${dataLunga}${v.ora ? ' alle ' + escHtml(v.ora) : ''}</div>
+            ${v.dove ? `<div class="visit-meta">📍 ${escHtml(v.dove)}</div>` : ''}
+            ${v.note ? `<div class="visit-note">📝 ${escHtml(v.note)}</div>` : ''}
+            <span class="pill">${testoConto(conto)}</span>
+            <div class="card-actions">
+              <button type="button" onclick="avviaModifica('${v.id}')">✏️ Modifica</button>
+              <button type="button" onclick="scaricaPromemoria('${v.id}')">📅 Calendario</button>
+              <button type="button" class="danger" onclick="eliminaVisita('${v.id}')" aria-label="Elimina">🗑</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // Aggiorna il riepilogo in alto con avatar, numero di visite e prossima visita
+    function aggiornaRiepilogo(future) {
+      const persona = personaSelezionata;
+      const totale = visite.filter(v => v.persona === persona).length;
+      document.getElementById('riepilogo').style.setProperty('--accent', COLORI[persona]);
+      applicaImmagineSicura(document.getElementById('avatar-riepilogo'), persona);
+      document.getElementById('riepilogoNome').textContent = getNomeVisualizzato(persona);
+
+      const conteggio = future.length === 0
+        ? 'Nessuna visita in programma'
+        : future.length === 1 ? '1 visita in programma' : `${future.length} visite in programma`;
+      document.getElementById('riepilogoConteggio').textContent = conteggio;
+
+      const prossimaEl = document.getElementById('riepilogoProssima');
+      if (future.length > 0) {
+        prossimaEl.style.display = 'inline-block';
+        prossimaEl.textContent = `Prossima: ${future[0].visita} · ${testoConto(contoAllaVisita(future[0]))}`;
+      } else {
+        prossimaEl.style.display = 'none';
+      }
+
+      document.getElementById('btnStampaPersona').disabled = totale === 0;
+    }
+
+    // Mostra le visite della persona selezionata, divise tra prossime e già svolte
+    function mostraVisite() {
+      const contenitore = document.getElementById('listaVisite');
+      const lista = visite
+        .filter(v => v.persona === personaSelezionata)
+        .sort((a, b) => chiaveOrdinamento(a).localeCompare(chiaveOrdinamento(b)));
+
+      const future = lista.filter(v => !contoAllaVisita(v).passata);
+      const passate = lista.filter(v => contoAllaVisita(v).passata).reverse();
+
+      aggiornaRiepilogo(future);
+
+      if (lista.length === 0) {
+        contenitore.innerHTML = `
+          <div class="empty">
+            <div class="empty-emoji">🗓️</div>
+            <h3>Nessuna visita per ${getNomeVisualizzato(personaSelezionata)}</h3>
+            <p>Aggiungi la prima visita con il pulsante +</p>
+            <button type="button" onclick="apriForm()">+ Aggiungi visita</button>
+          </div>`;
+        return;
+      }
+
+      let html = future.map((v, i) => cardVisita(v, i === 0)).join('');
+      if (passate.length > 0) {
+        html += `<div class="section-title">Già svolte</div>`;
+        html += passate.map(v => cardVisita(v, false)).join('');
+      }
+      contenitore.innerHTML = html;
+    }
+
+    // Cambia la persona selezionata
     function selezionaPersona(persona) {
       personaSelezionata = persona;
-      visitaInGestioneId = null;
-      annullaModifica();
-
-      persone.forEach(p => {
-        const idBtn = 'btn-' + p.toLowerCase().replace('à', 'a');
-        const el = document.getElementById(idBtn);
-        if (el) {
-          el.classList.toggle('active', p === persona);
-        }
-      });
-
+      renderTabs();
       mostraVisite();
     }
 
-    // Aggiorna il piccolo riquadro della persona attiva con avatar, nome, numero visite e stato stampa
-    function aggiornaBarraPersona(totaleVisite) {
-      const nome = getNomeVisualizzato(personaSelezionata);
-      document.getElementById('toolbarPersonaNome').textContent = nome;
-      document.getElementById('toolbarConteggio').textContent =
-        totaleVisite === 1 ? '1 prenotazione' : `${totaleVisite} prenotazioni`;
-      applicaImmagineSicura(document.getElementById('avatar-toolbar'), personaSelezionata);
-      document.getElementById('btnStampaPersona').disabled = totaleVisite === 0;
-    }
-
-    // Avvia la stampa di tutte le prenotazioni della persona attualmente selezionata
-    function stampaPrenotazioniPersona() {
-      const filtrate = visite.filter(v => v.persona === personaSelezionata);
-      if (filtrate.length === 0) return;
-
-      const nome = getNomeVisualizzato(personaSelezionata);
-      const titoloOriginale = document.title;
-
-      // Imposta temporaneamente il titolo del documento per dare un nome chiaro alla stampa/PDF
-      document.title = `Prenotazioni - ${nome}`;
-      window.print();
-      document.title = titoloOriginale;
-    }
-
-    // Ascolta in tempo reale i documenti della raccolta "agenda_visite" su Firestore
-    visiteRef.onSnapshot(
-      (snapshot) => {
-        visite = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        document.getElementById('statusMsg').textContent = 'Sincronizzato con Firebase';
-        mostraVisite();
-      },
-      (error) => {
-        console.error('Errore Firestore:', error);
-        document.getElementById('statusMsg').textContent = 'Errore lettura Firestore: ' + error.message;
+    // Apre il foglio per una nuova visita
+    function apriForm() {
+      if (!idInModifica) {
+        document.getElementById('formTitle').textContent = `Nuova visita per ${getNomeVisualizzato(personaSelezionata)}`;
+        document.getElementById('btnSalva').textContent = 'Salva visita';
       }
-    );
-
-    // Apre o chiude i pulsanti "Modifica", "Promemoria" e "Cancella" sulla card scelta
-    function apriMenuGestione(id) {
-      visitaInGestioneId = (visitaInGestioneId === id) ? null : id;
-      mostraVisite();
+      document.getElementById('formCard').classList.add('open');
+      document.body.classList.add('no-scroll');
     }
 
-    // Protegge i caratteri speciali per il formato iCalendar (.ics)
+    // Chiude il foglio e azzera il form
+    function chiudiForm() {
+      document.getElementById('formCard').classList.remove('open');
+      document.body.classList.remove('no-scroll');
+      annullaModifica();
+    }
+
+    // Riporta il form alla modalità "nuova visita"
+    function annullaModifica() {
+      idInModifica = null;
+      document.getElementById('visitForm').reset();
+      document.getElementById('btnSalva').disabled = false;
+    }
+
+    // Carica una visita nel form per modificarla
+    function avviaModifica(id) {
+      const v = visite.find(item => item.id === id);
+      if (!v) return;
+
+      idInModifica = id;
+      document.getElementById('visita').value = v.visita || '';
+      document.getElementById('data').value = v.data || '';
+      document.getElementById('ora').value = v.ora || '';
+      document.getElementById('dove').value = v.dove || '';
+      document.getElementById('note').value = v.note || '';
+
+      document.getElementById('formTitle').textContent = '✏️ Modifica visita';
+      document.getElementById('btnSalva').textContent = 'Aggiorna visita';
+      apriForm();
+    }
+
+    // Salva una nuova visita o aggiorna quella esistente su Firestore
+    async function salvaVisita(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSalva');
+      btn.disabled = true;
+      btn.textContent = idInModifica ? 'Aggiornamento...' : 'Salvataggio...';
+
+      const datiVisita = {
+        persona: personaSelezionata,
+        visita: document.getElementById('visita').value.trim(),
+        data: document.getElementById('data').value,
+        ora: document.getElementById('ora').value,
+        dove: document.getElementById('dove').value.trim(),
+        note: document.getElementById('note').value.trim()
+      };
+
+      try {
+        if (idInModifica) {
+          await visiteRef.doc(idInModifica).update({
+            ...datiVisita,
+            aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          mostraToast('Visita aggiornata ✓');
+        } else {
+          await visiteRef.add({
+            ...datiVisita,
+            creatoIl: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          mostraToast('Visita salvata ✓');
+        }
+        chiudiForm();
+      } catch (error) {
+        console.error('Errore salvataggio:', error);
+        alert('Errore salvataggio: ' + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salva visita';
+      }
+    }
+
+    // Elimina una visita dopo conferma
+    async function eliminaVisita(id) {
+      if (!confirm('Vuoi davvero cancellare questa visita?')) return;
+      try {
+        await visiteRef.doc(id).delete();
+        if (idInModifica === id) chiudiForm();
+        mostraToast('Visita eliminata');
+      } catch (error) {
+        console.error('Errore eliminazione:', error);
+        alert('Errore eliminazione: ' + error.message);
+      }
+    }
+
+    // Crea un file .ics con la visita e un avviso 1 giorno prima, da aprire nel calendario
     function escIcs(testo) {
       return String(testo || '')
         .replace(/\\/g, '\\\\')
@@ -715,15 +814,14 @@
         .replace(/\r?\n/g, '\\n');
     }
 
-    // Crea un file .ics con la visita e un avviso 1 giorno prima, da aprire nel calendario personale
     function scaricaPromemoria(id) {
       const v = visite.find(item => item.id === id);
       if (!v || !v.data) return;
 
-      const [anno, mese, giorno] = v.data.split('-').map(Number);
       const [ore, minuti] = (v.ora || '09:00').split(':').map(Number);
-      const inizio = new Date(anno, mese - 1, giorno, ore, minuti);
-      const fine = new Date(inizio.getTime() + 60 * 60 * 1000); // durata stimata: 1 ora
+      const g = giornoDi(v);
+      const inizio = new Date(g.getFullYear(), g.getMonth(), g.getDate(), ore, minuti);
+      const fine = new Date(inizio.getTime() + 60 * 60 * 1000);
 
       const pad = n => String(n).padStart(2, '0');
       const formatta = d =>
@@ -746,7 +844,7 @@
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
         `DESCRIPTION:Domani: ${escIcs(v.visita)} - ${escIcs(nomePersona)}`,
-        'TRIGGER:-P1D', // avviso 1 giorno prima
+        'TRIGGER:-P1D',
         'END:VALARM',
         'END:VEVENT',
         'END:VCALENDAR'
@@ -761,163 +859,39 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      mostraToast('Promemoria scaricato 📅');
     }
 
-    // Carica i dati della visita selezionata dentro il form e apre la tendina in modalità modifica
-    function avviaModifica(id) {
-      const v = visite.find(item => item.id === id);
-      if (!v) return;
-
-      idInModifica = id;
-      visitaInGestioneId = null;
-
-      document.getElementById('visita').value = v.visita || '';
-      document.getElementById('data').value = v.data || '';
-      document.getElementById('ora').value = v.ora || '';
-      document.getElementById('dove').value = v.dove || '';
-      document.getElementById('note').value = v.note || '';
-
-      document.getElementById('formTitle').textContent = '✎ Modifica visita';
-      document.getElementById('btnSalva').textContent = 'Aggiorna visita';
-      document.getElementById('btnAnnullaModifica').style.display = 'inline-block';
-
-      menuAperto = true;
-      aggiornaStatoTendina();
-      mostraVisite();
-      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Stampa l'elenco delle visite della persona selezionata
+    function stampaPrenotazioniPersona() {
+      const ci_sono = visite.some(v => v.persona === personaSelezionata);
+      if (!ci_sono) return;
+      const titoloOriginale = document.title;
+      document.title = `Visite - ${getNomeVisualizzato(personaSelezionata)}`;
+      window.print();
+      document.title = titoloOriginale;
     }
 
-    // Svuota il form e riporta l'interfaccia alla modalità "Aggiungi una visita"
-    function annullaModifica() {
-      idInModifica = null;
-      document.getElementById('visitForm').reset();
-      document.getElementById('formTitle').textContent = '▼ + Aggiungi una visita';
-      document.getElementById('btnSalva').textContent = 'Salva visita';
-      document.getElementById('btnAnnullaModifica').style.display = 'none';
-    }
+    // Avvio: Firebase, saluto e schede
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const visiteRef = db.collection('agenda_visite');
 
-    // Salva una nuova prenotazione o aggiorna una prenotazione esistente su Cloud Firestore
-    async function salvaVisita(e) {
-      e.preventDefault(); // Evita il ricaricamento della pagina all'invio del form
-      const btn = document.getElementById('btnSalva');
-      const status = document.getElementById('statusMsg');
-      btn.disabled = true;
-      btn.textContent = idInModifica ? 'Aggiornamento...' : 'Salvataggio...';
+    impostaSaluto();
+    renderTabs();
 
-      // Raccolta dei valori inseriti nei campi del form
-      const datiVisita = {
-        persona: personaSelezionata,
-        visita: document.getElementById('visita').value.trim(),
-        data: document.getElementById('data').value,
-        ora: document.getElementById('ora').value,
-        dove: document.getElementById('dove').value.trim(),
-        note: document.getElementById('note').value.trim()
-      };
-
-      try {
-        if (idInModifica) {
-          // Aggiorna il documento esistente su Firestore
-          await visiteRef.doc(idInModifica).update({
-            ...datiVisita,
-            aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp()
-          });
-          status.textContent = 'Visita aggiornata su Firebase';
-          annullaModifica();
-          menuAperto = false;
-          aggiornaStatoTendina();
-        } else {
-          // Crea un nuovo documento su Firestore
-          await visiteRef.add({
-            ...datiVisita,
-            creatoIl: firebase.firestore.FieldValue.serverTimestamp()
-          });
-          document.getElementById('visitForm').reset();
-          status.textContent = 'Visita salvata su Firebase';
-          menuAperto = false;
-          aggiornaStatoTendina();
-        }
-      } catch (error) {
-        console.error('Errore salvataggio:', error);
-        status.textContent = 'Errore salvataggio: ' + error.message;
-        alert('Errore salvataggio: ' + error.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = idInModifica ? 'Aggiorna visita' : 'Salva visita';
+    // Ascolta in tempo reale le visite su Firestore
+    visiteRef.onSnapshot(
+      (snapshot) => {
+        visite = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        document.getElementById('statusMsg').textContent = '';
+        mostraVisite();
+      },
+      (error) => {
+        console.error('Errore Firestore:', error);
+        document.getElementById('statusMsg').textContent = 'Errore di connessione: ' + error.message;
       }
-    }
-
-    // Chiede conferma ed elimina definitivamente la prenotazione da Cloud Firestore
-    async function eliminaVisita(id) {
-      const conferma = confirm('Vuoi davvero cancellare questa visita?');
-      if (!conferma) return;
-
-      try {
-        await visiteRef.doc(id).delete();
-        if (idInModifica === id) {
-          annullaModifica();
-          menuAperto = false;
-          aggiornaStatoTendina();
-        }
-        visitaInGestioneId = null;
-        document.getElementById('statusMsg').textContent = 'Visita cancellata da Firebase';
-      } catch (error) {
-        console.error('Errore eliminazione:', error);
-        alert('Errore eliminazione: ' + error.message);
-      }
-    }
-
-    // Filtra le visite della persona selezionata, le ordina per data e ora e renderizza le card
-    function mostraVisite() {
-      const contenitore = document.getElementById('listaVisite');
-      const nomeVisualizzato = getNomeVisualizzato(personaSelezionata);
-      const filtrate = visite
-        .filter(v => v.persona === personaSelezionata)
-        .sort((a, b) => ((a.data || '') + (a.ora || '')).localeCompare((b.data || '') + (b.ora || '')));
-
-      aggiornaBarraPersona(filtrate.length);
-
-      if (filtrate.length === 0) {
-        contenitore.innerHTML = `<div class="empty-msg">Nessuna visita in programma per ${nomeVisualizzato}.</div>`;
-        return;
-      }
-
-      const avatarSrc = IMMAGINI_PERSONE[personaSelezionata] || AVATAR_FALLBACK[personaSelezionata];
-      const fallbackSrc = AVATAR_FALLBACK[personaSelezionata];
-
-      contenitore.innerHTML = filtrate.map(v => {
-        const dataFormattata = v.data ? v.data.split('-').reverse().join('/') : ''; // Formatta la data in GG/MM/AAAA
-        const actionsAperte = visitaInGestioneId === v.id;
-
-        return `
-          <div class="visit-item">
-            <div class="visit-top">
-              <div class="visit-info-wrap">
-                <img class="visit-avatar" src="${avatarSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}'" alt="${nomeVisualizzato}">
-                <div>
-                  <div class="visit-title">${v.visita}</div>
-                  <div class="visit-meta">
-                    📅 ${dataFormattata}${v.ora ? ` alle ${v.ora}` : ''}<br>
-                    ${v.dove ? `📍 ${v.dove}<br>` : ''}
-                    ${v.note ? `📝 ${v.note}` : ''}
-                  </div>
-                </div>
-              </div>
-              <button type="button" class="btn-edit-trigger" onclick="apriMenuGestione('${v.id}')">
-                ${actionsAperte ? 'Chiudi' : 'Modifica'}
-              </button>
-            </div>
-
-            ${actionsAperte ? `
-              <div class="manage-actions">
-                <button type="button" class="btn-action-edit" onclick="avviaModifica('${v.id}')">✎ Modifica</button>
-                <button type="button" class="btn-action-reminder" onclick="scaricaPromemoria('${v.id}')">📅 Promemoria</button>
-                <button type="button" class="btn-action-delete" onclick="eliminaVisita('${v.id}')">🗑 Cancella</button>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-    }
+    );
   </script>
 
 </body>
